@@ -12,9 +12,10 @@ export function LandingHeader() {
           <div className="w-10 h-10 bg-sky-600 rounded-xl flex items-center justify-center shadow-lg shadow-sky-600/20">
             <Zap className="text-slate-950 fill-slate-950" size={18} />
           </div>
-          <span className="text-2xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-950 to-slate-600 dark:from-white dark:to-slate-400">
-            SmartDevis
-          </span>
+            <span className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-slate-950 to-slate-600 dark:from-white dark:to-slate-400">
+              SmartDevis
+            </span>
+
         </Link>
         <div className="flex items-center gap-4 md:gap-10">
           <Link href="/#features" className="hidden md:block text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-sky-600 transition-colors">Fonctionnalités</Link>

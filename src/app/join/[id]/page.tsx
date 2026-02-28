@@ -77,17 +77,9 @@ export default function JoinTeamPage() {
 
         if (memberError) throw memberError
 
-        // 2. PRO INHERITANCE: If the team is Pro, the joining user becomes Pro too (only if they have an account/profile)
-        if (invitation.profiles?.subscription_status === 'pro') {
-          // Check if profile exists (redundant but safe)
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .update({ subscription_status: 'pro' })
-            .eq('id', user.id)
-          
-          if (profileError) {
-            console.error('Error upgrading member to pro:', profileError)
-          }
+        // Set active company ID in local storage to switch context immediately
+        if (invitation?.profile_id) {
+          localStorage.setItem('activeCompanyId', invitation.profile_id)
         }
 
         toast('Bienvenue dans l\'équipe !')

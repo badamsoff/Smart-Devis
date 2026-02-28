@@ -15,29 +15,76 @@ function NewInvoiceContent() {
   const searchParams = useSearchParams()
   const initialPrompt = searchParams.get('prompt') || ''
   const type = (searchParams.get('type') as 'invoice' | 'quote') || 'invoice'
-  const editId = searchParams.get('id')
+    const editId = searchParams.get('id')
+    const quoteId = searchParams.get('quoteId')
+    const depositPercent = searchParams.get('deposit') // 30 for 30%
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!activeCompanyId) return
-      
-      const { data: clientsData } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('user_id', activeCompanyId)
-        .order('name')
-      
-      if (clientsData) setClients(clientsData)
-
-      if (editId) {
-        const { data: invoiceData } = await supabase
-          .from('invoices')
-          .select('*, invoice_items(*)')
-          .eq('id', editId)
-          .single()
+    useEffect(() => {
+      const fetchData = async () => {
+        if (!activeCompanyId) return
         
-        if (invoiceData) setInitialData(invoiceData)
-      }
+        const { data: clientsData } = await supabase
+          .from('clients')
+          .select('*')
+          .eq('user_id', activeCompanyId)
+          .order('name')
+        
+        if (clientsData) setClients(clientsData)
+
+        if (editId) {
+          const { data: invoiceData } = await supabase
+            .from('invoices')
+            .select('*, invoice_items(*)')
+            .eq('id', editId)
+            .single()
+          
+          if (invoiceData) setInitialData(invoiceData)
+        } else if (quoteId) {
+          const { data: quoteData } = await supabase
+            .from('invoices')
+            .select('*, invoice_items(*)')
+            .eq('id', quoteId)
+            .single()
+          
+          if (quoteData) {
+            let items = quoteData.invoice_items || []
+            let notes = quoteData.notes || ''
+            let number = `FAC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
+
+            if (depositPercent) {
+              const percent = parseInt(depositPercent)
+              const totalAmount = quoteData.total_amount || 0
+              const depositAmount = (totalAmount * percent) / 100
+              
+              items = [{
+                id: Math.random().toString(),
+                description: `Acompte de ${percent}% sur le devis #${quoteData.number}`,
+                quantity: 1,
+                unit_price: depositAmount,
+                amount: depositAmount
+              }]
+              notes = `Facture d'acompte (${percent}%) correspondant au devis #${quoteData.number}.\n\n` + (quoteData.notes || '')
+              number = `AC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
+            }
+
+            // Transform quote into a new invoice template
+            setInitialData({
+              ...quoteData,
+              id: undefined, // New record
+              type: 'invoice',
+              number: number,
+              status: 'draft',
+              issue_date: new Date().toISOString().split('T')[0],
+              due_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+              quote_id: quoteId,
+              amount_paid: 0,
+              last_payment_at: null,
+              invoice_items: items,
+              notes: notes
+            })
+          }
+        }
+
       
       setLoading(false)
     }

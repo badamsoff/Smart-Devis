@@ -18,31 +18,79 @@ export default function InvoiceDetailPage() {
   const { toast } = useToast()
   const { profile } = useProfile()
   const [invoice, setInvoice] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [isSending, setIsSending] = useState(false)
-  const supabase = createClient()
-  const router = useRouter()
+    const [loading, setLoading] = useState(true)
+    const [isSending, setIsSending] = useState(false)
+    const [isGeneratingDeposit, setIsGeneratingDeposit] = useState(false)
+    const supabase = createClient()
+    const router = useRouter()
 
-  useEffect(() => {
-    const fetchData = async () => {
-      const { data, error } = await supabase
-        .from('invoices')
-        .select('*, clients(*), invoice_items(*)')
-        .eq('id', id)
-        .single()
+    useEffect(() => {
+      const fetchData = async () => {
+        const { data, error } = await supabase
+          .from('invoices')
+          .select('*, clients(*), invoice_items(*)')
+          .eq('id', id)
+          .single()
 
-      if (error) {
-        router.push('/dashboard/invoices')
-      } else {
-        setInvoice(data)
+        if (error) {
+          router.push('/dashboard/invoices')
+        } else {
+          setInvoice(data)
+        }
+        setLoading(false)
       }
-      setLoading(false)
+
+      fetchData()
+    }, [id, supabase, router])
+
+    const generateDepositInvoice = async (percentage: number) => {
+      if (!invoice || invoice.type !== 'quote') return
+      setIsGeneratingDeposit(true)
+      
+      const depositAmount = (invoice.total_amount * percentage) / 100
+      const depositNumber = `FP-${invoice.number}-AC${percentage}`
+      
+      const newInvoice = {
+        ...invoice,
+        id: undefined,
+        number: depositNumber,
+        type: 'invoice',
+        status: 'draft',
+        total_amount: depositAmount,
+        subtotal: (invoice.subtotal * percentage) / 100,
+        tax_amount: (invoice.tax_amount * percentage) / 100,
+        amount_paid: 0,
+        quote_id: invoice.id,
+        notes: `Facture d'acompte (${percentage}%) pour le devis #${invoice.number}.\n\n` + (invoice.notes || ''),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      }
+      
+      delete newInvoice.id
+      delete newInvoice.clients
+      delete newInvoice.invoice_items
+
+      const { data: created, error } = await supabase.from('invoices').insert([newInvoice]).select().single()
+      
+      if (!error && created) {
+        // Add a single item for the deposit
+        await supabase.from('invoice_items').insert([{
+          invoice_id: created.id,
+          description: `Acompte de ${percentage}% sur devis #${invoice.number}`,
+          quantity: 1,
+          unit_price: depositAmount,
+          amount: depositAmount
+        }])
+        
+        toast(`Facture d'acompte de ${percentage}% générée !`)
+        router.push(`/dashboard/invoices/${created.id}`)
+      } else {
+        toast('Erreur lors de la génération de l\'acompte', 'error')
+      }
+      setIsGeneratingDeposit(false)
     }
 
-    fetchData()
-  }, [id, supabase, router])
-
-  const updateStatus = async (status: string) => {
+    const updateStatus = async (status: string) => {
     const { error } = await supabase.from('invoices').update({ status }).eq('id', id)
     if (!error) {
       setInvoice({ ...invoice, status })
@@ -292,29 +340,89 @@ export default function InvoiceDetailPage() {
                   {isSending ? <Loader2 size={20} className="animate-spin" /> : <Mail size={20} />}
                   {isSending ? 'Envoi en cours...' : 'Envoyer par email'}
                 </button>
-                <button className="w-full py-4 bg-slate-800 text-slate-300 font-bold rounded-2xl hover:bg-slate-700 transition-all flex items-center justify-center gap-3" onClick={() => window.print()}>
-                  <Printer size={20} />
-                  Imprimer
-                </button>
+                  <button className="w-full py-4 bg-slate-800 text-slate-300 font-bold rounded-2xl hover:bg-slate-700 transition-all flex items-center justify-center gap-3" onClick={() => window.print()}>
+                    <Printer size={20} />
+                    Imprimer
+                  </button>
+                    <button 
+                      onClick={async () => {
+                          const { data: items } = await supabase.from('invoice_items').select('*').eq('invoice_id', id)
+                          const newInvoice = {
+                              ...invoice,
+                              id: undefined,
+                              number: `${invoice.number}-COPY`,
+                              status: 'draft',
+                              amount_paid: 0,
+                              last_payment_at: null,
+                              created_at: new Date().toISOString()
+                          }
+                          delete newInvoice.id; delete newInvoice.clients; delete newInvoice.invoice_items;
+                          const { data: created, error } = await supabase.from('invoices').insert([newInvoice]).select().single()
+                          if (!error && created) {
+                              if (items) {
+                                  await supabase.from('invoice_items').insert(items.map(i => ({ ...i, id: undefined, invoice_id: created.id })))
+                              }
+                              toast('Document dupliqué !')
+                              router.push(`/dashboard/invoices/${created.id}`)
+                          }
+                      }}
+                      className="w-full py-4 bg-slate-800 text-slate-300 font-bold rounded-2xl hover:bg-slate-700 transition-all flex items-center justify-center gap-3"
+                    >
+                      <FileText size={20} />
+                      Dupliquer
+                    </button>
+
+                    {invoice.type === 'quote' && (
+                      <div className="pt-6 border-t border-slate-800 mt-6 space-y-4">
+                        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Gestion des Acomptes</p>
+                        <div className="grid grid-cols-3 gap-2">
+                          <button 
+                            onClick={() => generateDepositInvoice(30)}
+                            disabled={isGeneratingDeposit}
+                            className="py-3 px-2 text-[10px] font-bold uppercase rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500 hover:text-slate-950 transition-all disabled:opacity-50"
+                          >
+                            30%
+                          </button>
+                          <button 
+                            onClick={() => generateDepositInvoice(50)}
+                            disabled={isGeneratingDeposit}
+                            className="py-3 px-2 text-[10px] font-bold uppercase rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500 hover:text-slate-950 transition-all disabled:opacity-50"
+                          >
+                            50%
+                          </button>
+                          <button 
+                            onClick={() => {
+                              const p = prompt('Pourcentage de l\'acompte ?', '40')
+                              if (p) generateDepositInvoice(Number(p))
+                            }}
+                            disabled={isGeneratingDeposit}
+                            className="py-3 px-2 text-[10px] font-bold uppercase rounded-xl bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all disabled:opacity-50"
+                          >
+                            Perso
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                 <div className="pt-6 border-t border-slate-800 mt-6">
                    <p className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4">Mettre à jour le statut</p>
                    <div className="grid grid-cols-2 gap-2">
-                      <button 
-                        onClick={() => updateStatus('paid')}
-                        className={cn(
-                          "py-2 px-3 text-[10px] font-bold uppercase rounded-lg border transition-all",
-                          invoice.status === 'paid' ? "bg-emerald-500 text-white border-emerald-500" : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500 hover:text-white"
-                        )}
-                      >
-                        Payée
-                      </button>
-                      <button 
-                        onClick={() => updateStatus('sent')}
-                        className={cn(
-                          "py-2 px-3 text-[10px] font-bold uppercase rounded-lg border transition-all",
-                          invoice.status === 'sent' ? "bg-sky-500 text-white border-sky-500" : "bg-sky-500/10 text-sky-500 border-sky-500/20 hover:bg-sky-500 hover:text-white"
-                        )}
-                      >
+                        <button 
+                          onClick={() => updateStatus('paid')}
+                          className={cn(
+                            "py-2 px-3 text-[10px] font-bold uppercase rounded-lg border transition-all",
+                            invoice.status === 'paid' ? "bg-emerald-500 text-slate-950 border-emerald-500" : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950"
+                          )}
+                        >
+                          Payée
+                        </button>
+                        <button 
+                          onClick={() => updateStatus('sent')}
+                          className={cn(
+                            "py-2 px-3 text-[10px] font-bold uppercase rounded-lg border transition-all",
+                            invoice.status === 'sent' ? "bg-sky-500 text-slate-950 border-sky-500" : "bg-sky-500/10 text-sky-500 border-sky-500/20 hover:bg-sky-500 hover:text-slate-950"
+                          )}
+                        >
                         Envoyée
                       </button>
                       <button 

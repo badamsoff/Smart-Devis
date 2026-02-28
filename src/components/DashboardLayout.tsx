@@ -21,42 +21,78 @@ import {
   CreditCard as PaymentIcon,
   HelpCircle,
   Zap,
-  Briefcase
+  Briefcase,
+  Layout,
+  Bell,
+  Search,
+  User,
+  ExternalLink
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase'
 import { ThemeSwitcher } from './ThemeSwitcher'
 import { useProfile } from './ProfileProvider'
 import { cn } from '@/lib/utils'
+import { NotificationCenter } from './NotificationCenter'
 
-const NAV_ITEMS = [
-  { name: 'Tableau de bord', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Factures & Devis', href: '/dashboard/invoices', icon: FileText },
-  { name: 'Clients', href: '/dashboard/clients', icon: Users },
-  { name: 'Analyses', href: '/dashboard/analytics', icon: BarChart3 },
-  { name: 'Paiements', href: '/dashboard/payments', icon: CreditCard },
-  { name: 'Paramètres', href: '/dashboard/settings', icon: Settings },
+const MENU_SECTIONS = [
+  {
+    label: 'Stratégie',
+    items: [
+      { name: 'Tableau de bord', href: '/dashboard', icon: LayoutDashboard },
+      { name: 'Analytiques', href: '/dashboard/analytics', icon: BarChart3 },
+    ]
+  },
+  {
+    label: 'Opérations',
+    items: [
+      { name: 'Documents', href: '/dashboard/invoices', icon: FileText },
+      { name: 'CRM Clients', href: '/dashboard/clients', icon: Users },
+      { name: 'Catalogue', href: '/dashboard/catalog', icon: Briefcase },
+      { name: 'Pipeline', href: '/dashboard/pipeline', icon: Zap },
+    ]
+  },
+  {
+    label: 'Finance',
+    items: [
+      { name: 'Dépenses', href: '/dashboard/expenses', icon: Building },
+    ]
+  },
+  {
+    label: 'Réglages',
+    items: [
+      { name: 'Paramètres', href: '/dashboard/settings', icon: Settings },
+    ]
+  }
 ]
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [userDrawerOpen, setUserDrawerOpen] = useState(false)
   const [user, setUser] = useState<any>(null)
-  const { profile } = useProfile()
+  const { profile, memberships, ownProfile, activeCompanyId, switchWorkspace } = useProfile()
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
+  const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false)
 
   useEffect(() => {
+    let isMounted = true
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        router.push('/login')
-        return
+      try {
+        const { data: { user: currentUser } } = await supabase.auth.getUser()
+        if (isMounted) {
+          if (!currentUser) {
+            router.push('/login')
+            return
+          }
+          setUser(currentUser)
+        }
+      } catch (error) {
+        console.error("Auth error:", error)
       }
-      setUser(user)
     }
     getUser()
+    return () => { isMounted = false }
   }, [supabase, router])
 
   const handleSignOut = async () => {
@@ -77,30 +113,58 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         />
       )}
 
-            {/* Sidebar */}
-                <aside 
-                    className={cn(
-                      "fixed inset-y-0 left-0 z-[70] flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-500 ease-in-out lg:translate-x-0 shadow-2xl lg:shadow-none",
-                      collapsed ? "w-20" : "w-52",
-                      mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-                    )}
-                  >
-              {/* Logo Section */}
-              <div className="flex items-center justify-between h-20 px-4 mb-2">
-                <Link href="/dashboard" className="flex items-center gap-2.5 group">
-                  <div className="min-w-10 h-10 bg-sky-600 rounded-xl flex items-center justify-center shadow-lg shadow-sky-600/20 group-hover:scale-105 transition-transform overflow-hidden">
-                    {profile?.logo_url ? (
-                      <img src={profile.logo_url} alt="Logo" className="w-full h-full object-cover" />
+      {/* Sidebar */}
+              <aside 
+                className={cn(
+                  "fixed inset-y-0 left-0 z-[70] flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-500 ease-in-out lg:translate-x-0 shadow-2xl lg:shadow-none overflow-x-hidden",
+                  collapsed ? "w-16" : "w-60",
+                  mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+                )}
+              >
+                {/* Logo Section */}
+                <div className={cn(
+                  "flex items-center h-20 border-b border-slate-50 dark:border-slate-800/50 justify-between transition-all shrink-0",
+                  collapsed ? "px-2" : "px-6"
+                )}>
+                  <Link href="/dashboard" className={cn("flex items-center group min-w-0", collapsed ? "gap-0" : "gap-3")}>
+                    <div className={cn(
+                      "bg-sky-600 rounded-[1.25rem] flex items-center justify-center shadow-lg shadow-sky-600/20 group-hover:scale-105 transition-all overflow-hidden ring-4 ring-sky-500/10 shrink-0",
+                      collapsed ? "w-10 h-10 mx-auto" : "w-11 h-11"
+                    )}>
+                      {profile?.logo_url ? (
+                        <img src={profile.logo_url} alt="Logo" className="w-full h-full object-cover" />
                       ) : (
-                        <Zap className="text-slate-950 fill-slate-950" size={18} />
+                        <Zap className="text-white fill-white" size={collapsed ? 16 : 18} />
                       )}
                     </div>
+                    {!collapsed && (
+                      <div className="flex flex-col min-w-0">
+                           <span className="text-base font-black tracking-tighter leading-none text-slate-900 dark:text-white group-hover:text-sky-600 transition-colors truncate">{profile?.full_name || user?.email?.split('@')[0] || 'Utilisateur'}</span>
+                      </div>
+                    )}
+                  </Link>
+                  
+                  {/* Desktop Toggle Button */}
                   {!collapsed && (
-                    <span className="text-xl font-bold tracking-tight whitespace-nowrap bg-gradient-to-r from-slate-900 to-slate-500 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
-                      {profile?.company_name || 'SmartDevis'}
-                    </span>
+                    <button 
+                      onClick={toggleSidebar}
+                      className="hidden lg:flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-500/10 rounded-xl text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-all border border-slate-100 dark:border-slate-700/50 shrink-0"
+                      title="Réduire le menu"
+                    >
+                      <ChevronLeft size={16} strokeWidth={3} />
+                    </button>
                   )}
-                </Link>
+                  
+                  {collapsed && (
+                    <button 
+                      onClick={toggleSidebar}
+                      className="hidden lg:flex absolute right-0 top-8 items-center justify-center w-6 h-6 bg-sky-600 text-white rounded-l-full shadow-lg hover:scale-110 transition-transform z-[80] border-y-2 border-l-2 border-white dark:border-slate-900"
+                      title="Développer le menu"
+                    >
+                      <ChevronRight size={14} strokeWidth={4} />
+                    </button>
+                  )}
+
                 <button 
                   onClick={() => setMobileMenuOpen(false)}
                   className="lg:hidden p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
@@ -108,318 +172,199 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <X size={18} />
                 </button>
               </div>
+    
+                {/* Navigation */}
+                <nav className="flex-1 px-3 py-6 space-y-7 overflow-y-auto custom-scrollbar overflow-x-hidden">
+                 
+                  {/* Workspace Switcher (Mini) */}
+                  {memberships && memberships.length > 0 && !collapsed && (
+                    <div className="px-3 mb-6">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3 ml-1">Espace de travail</p>
+                      <div className="space-y-1">
+                        {/* Personal Workspace */}
+                        <button 
+                          onClick={() => switchWorkspace(ownProfile?.id || '')}
+                          className={cn(
+                            "w-full flex items-center gap-3 p-2 rounded-xl transition-all",
+                            activeCompanyId === ownProfile?.id ? "bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-800/30 grayscale opacity-60 hover:grayscale-0 hover:opacity-100"
+                          )}
+                        >
+                          <div className="w-8 h-8 bg-sky-100 dark:bg-sky-500/20 rounded-lg flex items-center justify-center text-sky-600 font-black text-xs shrink-0">
+                            {ownProfile?.full_name?.[0] || 'P'}
+                          </div>
+                          <span className="text-[11px] font-black truncate">Personnel</span>
+                          {activeCompanyId === ownProfile?.id && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-sky-500" />}
+                        </button>
 
-
-            {/* Navigation */}
-            <nav className="flex-1 px-3 py-2 space-y-1.5 overflow-y-auto custom-scrollbar">
-              {NAV_ITEMS.map((item) => {
-                const isActive = pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 px-3.5 py-3 rounded-xl transition-all group relative",
-                        isActive 
-                          ? "bg-slate-950 dark:bg-sky-600 text-white dark:text-slate-950 shadow-lg shadow-slate-900/10 dark:shadow-sky-600/10" 
-                          : "text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200"
-                      )}
-                      title={collapsed ? item.name : undefined}
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <div className={cn(
-                        "transition-transform group-hover:scale-105",
-                        isActive ? "text-white" : "text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white"
-                      )}>
-                        <item.icon size={20} strokeWidth={isActive ? 2.5 : 2} />
+                        {/* Team Workspaces */}
+                        {memberships.map((m) => (
+                          <button 
+                            key={m.id}
+                            onClick={() => switchWorkspace(m.profile_id)}
+                            className={cn(
+                              "w-full flex items-center gap-3 p-2 rounded-xl transition-all",
+                              activeCompanyId === m.profile_id ? "bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-800/30 grayscale opacity-60 hover:grayscale-0 hover:opacity-100"
+                            )}
+                          >
+                            <div className="w-8 h-8 bg-indigo-100 dark:bg-indigo-500/20 rounded-lg flex items-center justify-center text-indigo-600 font-black text-xs shrink-0 overflow-hidden">
+                              {m.profiles?.logo_url ? (
+                                <img src={m.profiles.logo_url} className="w-full h-full object-cover" />
+                              ) : (
+                                m.profiles?.company_name?.[0] || 'T'
+                              )}
+                            </div>
+                            <span className="text-[11px] font-black truncate">{m.profiles?.company_name}</span>
+                            {activeCompanyId === m.profile_id && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-sky-500" />}
+                          </button>
+                        ))}
                       </div>
-                      {!collapsed && <span className="font-bold text-xs tracking-tight">{item.name}</span>}
-                      {isActive && !collapsed && (
-                        <ChevronRight size={12} className="ml-auto opacity-50" />
-                      )}
-                    </Link>
-                  )
-                })}
-            </nav>
-
-            {/* Footer Sidebar */}
-            <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-                  <button 
-                    onClick={() => setUserDrawerOpen(true)}
-                    className={cn(
-                      "w-full bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center transition-all text-left group mb-4 overflow-hidden",
-                      collapsed ? "p-1.5 justify-center" : "p-2.5 gap-3 hover:border-sky-600/50"
-                    )}
-                  >
-                    <div className="relative shrink-0 flex items-center justify-center">
-                      <div className={cn(
-                        "rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg group-hover:scale-105 transition-transform overflow-hidden",
-                        collapsed ? "w-12 h-12 text-lg" : "w-10 h-10 text-sm"
-                      )}>
-                      {profile?.logo_url ? (
-                        <img src={profile.logo_url} alt="Logo" className="w-full h-full object-cover" />
-                      ) : (
-                        user?.email?.[0].toUpperCase() || 'U'
-                      )}
                     </div>
-                    {!collapsed && (
-                      <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-slate-800 rounded-full flex items-center justify-center text-white">
-                        <ShieldCheck size={8} />
-                      </div>
-                    )}
-                  </div>
-                {!collapsed && (
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-bold truncate text-slate-900 dark:text-white uppercase tracking-tight">{profile?.company_name || user?.email?.split('@')[0]}</p>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                      {profile?.subscription_status === 'pro' ? 'Premium' : 'Gratuit'}
-                    </p>
-                  </div>
-                )}
-              </button>
-
-              <div className="flex items-center justify-between gap-1 px-1">
-                {!collapsed && <ThemeSwitcher />}
-                
-                <div className={cn(
-                  "flex items-center gap-1",
-                  collapsed && "flex-col w-full"
-                )}>
-                  {collapsed && <ThemeSwitcher />}
-                  <button 
-                    onClick={() => router.push('/dashboard/settings')}
-                    className="p-2.5 rounded-xl text-slate-400 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-all"
-                    title="Réglages"
-                  >
-                    <Settings size={20} />
-                  </button>
-                  <button 
-                    onClick={handleSignOut}
-                    className="p-2.5 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
-                    title="Déconnexion"
-                  >
-                    <LogOut size={20} />
-                  </button>
-                </div>
-              </div>
-
-              <button 
-                onClick={toggleSidebar}
-                className="hidden lg:flex w-full items-center justify-center py-3 mt-3 text-slate-300 hover:text-slate-500 dark:hover:text-slate-200 transition-colors"
-              >
-                {collapsed ? <ChevronRight size={24} /> : <ChevronLeft size={24} />}
-              </button>
-            </div>
-          </aside>
-
-          {/* Main Content Area */}
-                <div 
-                  className={cn(
-                    "flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-500",
-                    collapsed ? "lg:pl-20" : "lg:pl-52"
                   )}
+
+                  {MENU_SECTIONS.map((section) => (
+
+                  <div key={section.label} className="space-y-1">
+                    
+                    <div className="space-y-1">
+                      {section.items.map((item) => {
+                        const isActive = pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/dashboard')
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className={cn(
+                              "flex items-center gap-3 px-3 py-3 rounded-2xl transition-all group relative min-w-0",
+                              isActive 
+                                ? "bg-slate-900 dark:bg-sky-600 text-white dark:text-slate-950 shadow-xl shadow-slate-900/10 dark:shadow-sky-600/20" 
+                                : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200"
+                            )}
+                            title={collapsed ? item.name : undefined}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            <div className={cn(
+                              "transition-transform group-hover:scale-110 shrink-0 flex items-center justify-center",
+                              collapsed ? "mx-auto" : "",
+                              isActive ? "text-sky-400 dark:text-slate-950" : "text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white"
+                            )}>
+                              <item.icon size={18} strokeWidth={isActive ? 2.5 : 2} />
+                            </div>
+                            {!collapsed && <span className="font-bold text-sm tracking-tight truncate">{item.name}</span>}
+                            {isActive && !collapsed && (
+                              <div className="ml-auto w-1 h-5 rounded-full bg-sky-500 dark:bg-slate-950 animate-in slide-in-from-right duration-300 shrink-0" />
+                            )}
+                            {collapsed && (
+                              <div className="absolute left-full ml-4 px-3 py-2 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap shadow-xl">
+                                {item.name}
+                              </div>
+                            )}
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+    
+            {/* Bottom Section - Empty but kept for structure */}
+            
+          </aside>
+    
+          {/* Main Content Area */}
+            <div 
+              className={cn(
+                "flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-500 ease-in-out",
+                collapsed ? "lg:pl-16" : "lg:pl-60"
+              )}
+            >
+          {/* Top Header */}
+            <header className="h-20 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md flex items-center justify-between px-6 lg:px-10 sticky top-0 z-50">
+              <div className="flex items-center gap-4 lg:gap-8">
+                <button 
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="p-3 bg-slate-100 dark:bg-slate-900 rounded-2xl text-slate-600 dark:text-slate-400 lg:hidden hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
                 >
-          {/* Mobile Header */}
-          <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md flex items-center justify-between px-4 lg:hidden sticky top-0 z-50">
-            <button 
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-2 bg-slate-100 dark:bg-slate-900 rounded-lg text-slate-600 dark:text-slate-400 active:scale-90 transition-transform"
-            >
-              <Menu size={18} />
-            </button>
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-sky-600 rounded-lg flex items-center justify-center text-slate-950 shadow-lg shadow-sky-600/20">
-                <Zap size={16} fill="currentColor" />
+                  <Menu size={20} />
+                </button>
+    
+                {/* Search Bar */}
+                <div className="hidden md:flex items-center gap-3 px-6 py-3 bg-slate-50 dark:bg-slate-900 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 w-64 lg:w-96 group focus-within:border-sky-500/50 focus-within:ring-4 focus-within:ring-sky-500/5 transition-all">
+
+                <Search size={18} className="text-slate-400 group-focus-within:text-sky-500 transition-colors" />
+                <input 
+                  type="text" 
+                  placeholder="Rechercher une facture, un client..." 
+                  className="bg-transparent border-none focus:outline-none text-sm w-full placeholder:text-slate-400 font-bold"
+                />
               </div>
-              <span className="font-bold tracking-tight text-base">SmartDevis</span>
-            </Link>
-            <button 
-              onClick={() => setUserDrawerOpen(true)}
-              className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-white flex items-center justify-center text-white dark:text-slate-900 font-bold text-xs"
-            >
-              {user?.email?.[0].toUpperCase() || 'U'}
-            </button>
-          </header>
-
-          <main className="flex-1 p-6 lg:p-8 xl:p-12">
-            <div className="max-w-6xl mx-auto">
-              {children}
             </div>
-          </main>
 
-        <footer className="py-8 px-6 lg:px-12 border-t border-slate-100 dark:border-slate-900 text-center">
-          <p className="text-[10px] font-bold  tracking-[0.2em] text-slate-200">
-            SmartDevis &copy; {new Date().getFullYear()} &bull; Excellence Digitale en Afrique
-          </p>
-        </footer>
-      </div>
+          <div className="flex items-center gap-2 lg:gap-6">
+              <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-slate-800">
+                 <ThemeSwitcher />
+                 <NotificationCenter userId={user?.id} />
+              </div>
 
-      {/* User Slide Bar / Profile Drawer */}
-      <div 
-        className={cn(
-          "fixed inset-y-0 right-0 z-[100] w-full max-w-md bg-white dark:bg-slate-900 shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.15)] transition-all duration-700 ease-in-out transform border-l border-slate-200 dark:border-slate-800 flex flex-col",
-          userDrawerOpen ? "translate-x-0" : "translate-x-full"
-        )}
-      >
-        <div className="p-8 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 sticky top-0 z-10">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-sky-50 dark:bg-sky-500/10 rounded-2xl flex items-center justify-center text-sky-600">
-              <Building size={24} />
-            </div>
-            <div>
-              <h3 className="text-2xl font-bold tracking-tight">Mon Entreprise</h3>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Identité & Paramètres</p>
-            </div>
-          </div>
-          <button 
-            onClick={() => setUserDrawerOpen(false)}
-            className="p-3 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-2xl transition-all hover:rotate-90"
-          >
-            <X size={20} />
-          </button>
-        </div>
-        
-        <div className="flex-1 overflow-y-auto p-8 space-y-12 custom-scrollbar">
-          {/* Premium Logo View */}
-          <div className="relative group p-1">
-            <div className="absolute -inset-1 bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-600 rounded-[3rem] blur opacity-25 group-hover:opacity-60 transition duration-1000 group-hover:duration-200 animate-gradient-x"></div>
-            <div className="relative flex flex-col items-center text-center space-y-6 bg-white dark:bg-slate-900 p-10 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm">
-              <div className="relative">
-                <div className="w-32 h-32 rounded-[2.5rem] bg-slate-900 dark:bg-white flex items-center justify-center text-white dark:text-slate-900 text-5xl font-bold shadow-2xl overflow-hidden">
-                  {profile?.logo_url ? (
+            <div className="flex items-center gap-4 pl-2">
+              <Link 
+                href="/dashboard/settings"
+                className="flex items-center gap-3 p-1.5 pr-4 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-900 transition-all group border border-transparent hover:border-slate-200 dark:hover:border-slate-800"
+              >
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 to-slate-700 dark:from-white dark:to-slate-300 flex items-center justify-center text-white dark:text-slate-900 font-black shadow-lg shadow-slate-900/10 group-hover:scale-105 transition-transform overflow-hidden ring-2 ring-transparent group-hover:ring-sky-500/50">
+                   {profile?.logo_url ? (
                     <img src={profile.logo_url} alt="Logo" className="w-full h-full object-cover" />
                   ) : (
-                    user?.email?.[0].toUpperCase()
+                    user?.email?.[0].toUpperCase() || 'U'
                   )}
                 </div>
-                <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-sky-600 border-4 border-white dark:border-slate-900 rounded-2xl flex items-center justify-center text-white shadow-xl rotate-12 group-hover:rotate-0 transition-transform">
-                  <ShieldCheck size={18} />
+                <div className="hidden sm:block text-left">
+                  <p className="text-sm font-black truncate text-slate-900 dark:text-white leading-tight">
+                    {profile?.company_name || user?.email?.split('@')[0]}
+                  </p>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] flex items-center gap-1.5">
+                    {profile?.subscription_status === 'pro' ? <><span className="w-1.5 h-1.5 rounded-full bg-sky-500" /> 💎 Premium</> : <><span className="w-1.5 h-1.5 rounded-full bg-slate-300" /> Plan Gratuit</>}
+                  </p>
                 </div>
-              </div>
-              <div>
-                <h4 className="text-xl font-bold tracking-tight">{profile?.company_name || 'Utilisateur SmartDevis'}</h4>
-                <p className="text-sm font-medium text-slate-500 mt-1">{user?.email}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[10px] font-bold uppercase tracking-widest shadow-lg">
-                  Plan : {profile?.subscription_status === 'pro' ? 'Premium' : 'Gratuit'}
-                </div>
-                {profile?.subscription_status !== 'pro' && (
-                  <Link href="/dashboard/payments" className="text-sky-600 text-[10px] font-bold uppercase tracking-widest hover:underline">Passer Pro</Link>
-                )}
+              </Link>
+
+              <button 
+                onClick={handleSignOut}
+                className="p-3 rounded-2xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all flex items-center gap-2 border border-transparent hover:border-red-100 dark:hover:border-red-500/20"
+                title="Déconnexion"
+              >
+                <LogOut size={20} />
+                <span className="hidden lg:block text-[10px] font-black uppercase tracking-widest">Quitter</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 p-6 lg:p-12 bg-slate-50/50 dark:bg-slate-950/20">
+          <div className="max-w-[1400px] mx-auto">
+            {children}
+          </div>
+        </main>
+
+        <footer className="py-12 px-6 lg:px-12 border-t border-slate-200 dark:border-slate-900 bg-white dark:bg-slate-950/50">
+          <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="flex items-center gap-4">
+               <div className="w-8 h-8 bg-sky-600 rounded-lg flex items-center justify-center text-white">
+                  <Zap size={16} />
+               </div>
+               <p className="text-[10px] font-black tracking-[0.1em] text-slate-400">
+                SmartDevis &copy; {new Date().getFullYear()} &bull; CRM system
+              </p>
+            </div>
+            <div className="flex items-center gap-10 text-[9px] font-black tracking-[0.2em] text-slate-400">
+              <Link href="/cgu" className="hover:text-sky-600 transition-colors">CGU</Link>
+              <Link href="/confidentialite" className="hover:text-sky-600 transition-colors">Confidentialité</Link>
+              <Link href="/securite" className="hover:text-sky-600 transition-colors">Sécurité</Link>
+              <div className="flex items-center gap-2 px-3 py-1 bg-slate-100 dark:bg-slate-900 rounded-full text-slate-500">
+                 <ShieldCheck size={10} className="text-sky-500" /> SSL SECURE
               </div>
             </div>
           </div>
-
-          {/* Business Info Cards */}
-          <div className="space-y-6">
-            <div className="flex items-center justify-between px-2">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Informations Légales</p>
-              <Link href="/dashboard/settings" onClick={() => setUserDrawerOpen(false)} className="text-[10px] font-bold uppercase tracking-widest text-sky-600 hover:underline">Mettre à jour</Link>
-            </div>
-            
-            <div className="grid grid-cols-1 gap-4">
-              <InfoCard icon={<Smartphone size={18} />} label="Contact" value={profile?.phone || 'Non renseigné'} />
-              <InfoCard icon={<Building size={18} />} label="Adresse" value={profile?.address || 'Non renseigné'} />
-              <InfoCard icon={<PaymentIcon size={18} />} label="Devise de Facturation" value={profile?.currency || 'XOF'} />
-              <InfoCard icon={<Briefcase size={18} />} label="N° IFU / RCCM" value={profile?.tax_id || 'Non renseigné'} />
-            </div>
-          </div>
-
-          {/* Quick Shortcuts */}
-          <div className="space-y-6">
-             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-2">Accès Rapide</p>
-             <div className="grid grid-cols-2 gap-4">
-                <ShortcutLink 
-                  href="/dashboard/settings" 
-                  icon={<Settings size={20} />} 
-                  label="Réglages" 
-                  onClick={() => setUserDrawerOpen(false)}
-                />
-                <ShortcutLink 
-                  href="/dashboard/payments" 
-                  icon={<CreditCard size={20} />} 
-                  label="Facturation" 
-                  onClick={() => setUserDrawerOpen(false)}
-                />
-                <ShortcutLink 
-                  href="/dashboard/analytics" 
-                  icon={<BarChart3 size={20} />} 
-                  label="Analyses" 
-                  onClick={() => setUserDrawerOpen(false)}
-                />
-                <ShortcutButton 
-                  icon={<HelpCircle size={20} />} 
-                  label="Aide" 
-                />
-             </div>
-          </div>
-        </div>
-
-        {/* Bottom Actions */}
-        <div className="p-8 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 backdrop-blur-md space-y-6">
-          <button 
-            onClick={handleSignOut}
-            className="w-full py-5 bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-bold rounded-2xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3 shadow-2xl shadow-slate-950/20 dark:shadow-white/10"
-          >
-            <LogOut size={20} />
-            Déconnexion Sécurisée
-          </button>
-          
-          <div className="flex items-center justify-center gap-6 text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400">
-            <span className="flex items-center gap-1.5"><ShieldCheck size={10} className="text-emerald-500" /> Données Chiffrées</span>
-            <span>v1.2.0</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Slide Bar Backdrop */}
-      {userDrawerOpen && (
-        <div 
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-[90] transition-opacity duration-500 animate-in fade-in"
-          onClick={() => setUserDrawerOpen(false)}
-        />
-      )}
-    </div>
-  )
-}
-
-function InfoCard({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
-  return (
-    <div className="flex items-center gap-5 p-5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800/60 hover:border-sky-500/30 transition-all">
-      <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-slate-400 shadow-sm border border-slate-100 dark:border-slate-700">
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
-        <p className="font-bold text-sm truncate dark:text-slate-200">{value}</p>
+        </footer>
       </div>
     </div>
-  )
-}
-
-function ShortcutLink({ href, icon, label, onClick }: { href: string, icon: React.ReactNode, label: string, onClick: () => void }) {
-  return (
-    <Link 
-      href={href} 
-      onClick={onClick}
-      className="flex flex-col gap-4 p-6 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-3xl hover:border-sky-600 dark:hover:border-sky-500 hover:shadow-xl hover:shadow-sky-600/5 transition-all group"
-    >
-      <div className="text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-500 transition-colors">
-        {icon}
-      </div>
-      <span className="font-bold text-xs tracking-tight">{label}</span>
-    </Link>
-  )
-}
-
-function ShortcutButton({ icon, label }: { icon: React.ReactNode, label: string }) {
-  return (
-    <button className="flex flex-col gap-4 p-6 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-3xl hover:border-sky-600 dark:hover:border-sky-500 hover:shadow-xl hover:shadow-sky-600/5 transition-all group text-left">
-      <div className="text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-500 transition-colors">
-        {icon}
-      </div>
-      <span className="font-bold text-xs tracking-tight">{label}</span>
-    </button>
   )
 }

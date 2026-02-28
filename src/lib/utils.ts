@@ -14,6 +14,7 @@ export function formatCurrency(amount: number, currency: string = 'XOF') {
   }
   
   const symbol = symbols[currency] || currency
+  const isAfter = currency === 'XOF' || currency === 'XAF' || currency === 'EUR'
   
   // Format with French locale which uses spaces as thousands separators
   // and set decimals to max 1
@@ -22,7 +23,7 @@ export function formatCurrency(amount: number, currency: string = 'XOF') {
     maximumFractionDigits: 1,
   }).format(amount).replace(/\u00A0/g, ' ').replace(/\u202F/g, ' ')
 
-  return `${formatted} ${symbol}`
+  return isAfter ? `${formatted} ${symbol}` : `${symbol}${formatted}`
 }
 
 export function getCurrencySymbol(currency: string = 'XOF') {

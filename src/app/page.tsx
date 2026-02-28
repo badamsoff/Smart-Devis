@@ -182,9 +182,50 @@ export default function Home() {
             </div>
           </div>
         </motion.div>
-      </section>
+        </section>
+  
+        {/* How It Works */}
+        <section className="py-40 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="text-center mb-28">
+              <h2 className="text-4xl md:text-7xl font-bold tracking-tight mb-8">
+                Un flux de travail <span className="text-sky-600 italic">sans friction</span>.
+              </h2>
+              <p className="text-xl md:text-2xl text-slate-500 max-w-2xl mx-auto font-medium">
+                De la première prise de contact à l'encaissement final, nous gérons tout pour vous.
+              </p>
+            </div>
+  
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-12 relative">
+              {/* Connector Line */}
+              <div className="hidden md:block absolute top-24 left-0 w-full h-1 bg-gradient-to-r from-transparent via-slate-200 dark:via-slate-800 to-transparent -z-10" />
+              
+              <Step 
+                number="01" 
+                title="Saisissez le projet" 
+                description="Décrivez brièvement les besoins de votre client en quelques phrases simples."
+              />
+              <Step 
+                number="02" 
+                title="Générez par IA" 
+                description="L'IA structure la proposition technique, le planning et le chiffrage détaillé."
+              />
+              <Step 
+                number="03" 
+                title="Envoyez & Traquez" 
+                description="Envoyez le lien sécurisé et recevez une alerte dès que le client l'ouvre."
+              />
+              <Step 
+                number="04" 
+                title="Facturez & Encaissez" 
+                description="Transformez le devis accepté en facture et gérez vos acomptes automatiquement."
+              />
+            </div>
+          </div>
+        </section>
+  
+        {/* Features Grid */}
 
-      {/* Features Grid */}
       <section id="features" className="py-40 bg-slate-50 dark:bg-slate-900/30 relative">
         <div className="max-w-7xl mx-auto px-6">
           <motion.div 
@@ -201,44 +242,45 @@ export default function Home() {
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <FeatureCard 
-              icon={<Zap size={32} />} 
-              title="Vitesse de l'IA" 
-              description="Saisissez les grandes lignes de votre projet, l'IA génère les descriptions techniques et le chiffrage en 60s."
-              color="sky"
-            />
-            <FeatureCard 
-              icon={<Globe size={32} />} 
-              title="Standard Africain" 
-              description="Clauses Mobile Money, frais de transfert et contextes locaux intégrés nativement dans chaque document."
-              color="emerald"
-            />
-            <FeatureCard 
-              icon={<Shield size={32} />} 
-              title="Zéro Ambiguité" 
-              description="Des conditions générales de vente claires pour vous protéger et rassurer vos clients institutionnels."
-              color="amber"
-            />
-            <FeatureCard 
-              icon={<BarChart3 size={32} />} 
-              title="Suivi Commercial" 
-              description="Visualisez vos devis envoyés, acceptés et en attente. Ne laissez plus aucun prospect s'échapper."
-              color="purple"
-            />
-            <FeatureCard 
-              icon={<Users size={32} />} 
-              title="Profil Pro" 
-              description="Personnalisez vos devis avec votre logo, vos coordonnées et votre identité visuelle unique."
-              color="rose"
-            />
-            <FeatureCard 
-              icon={<CheckCircle size={32} />} 
-              title="PDF Prêt à Envoyer" 
-              description="Exportez des documents sobres, élégants et optimisés pour la lecture sur mobile ou impression."
-              color="sky"
-            />
-          </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <FeatureCard 
+                icon={<Zap size={32} />} 
+                title="Vitesse de l'IA" 
+                description="Saisissez les grandes lignes de votre projet, l'IA génère les descriptions techniques et le chiffrage en 60s."
+                color="sky"
+              />
+              <FeatureCard 
+                icon={<Globe size={32} />} 
+                title="Standard Africain" 
+                description="Clauses Mobile Money, frais de transfert et contextes locaux intégrés nativement dans chaque document."
+                color="emerald"
+              />
+              <FeatureCard 
+                icon={<Shield size={32} />} 
+                title="Sécurité & Audit" 
+                description="Journal d'activité complet et traçabilité pour savoir exactement qui a fait quoi dans votre équipe."
+                color="amber"
+              />
+              <FeatureCard 
+                icon={<BarChart3 size={32} />} 
+                title="Analytics Experts" 
+                description="Visualisez votre CA réel, vos prévisions et votre tunnel de vente avec une précision chirurgicale."
+                color="purple"
+              />
+              <FeatureCard 
+                icon={<Users size={32} />} 
+                title="Gestion d'Équipe" 
+                description="Invitez vos collaborateurs et gérez les permissions d'accès de manière centralisée et sécurisée."
+                color="rose"
+              />
+              <FeatureCard 
+                icon={<CheckCircle size={32} />} 
+                title="Exports Comptables" 
+                description="Générez vos fichiers CSV/Excel formatés pour votre comptable en un seul clic depuis votre interface."
+                color="sky"
+              />
+            </div>
+
         </div>
       </section>
 
@@ -330,14 +372,15 @@ export default function Home() {
                     <span className="text-slate-500">/mois</span>
                   </div>
                 </div>
-              <ul className="space-y-6 mb-12 flex-1">
-                <PricingFeature text="Devis & Factures illimités" />
-                <PricingFeature text="Clients & Contacts illimités" />
-                <PricingFeature text="IA Premium (Gemini 1.5 Pro)" />
-                <PricingFeature text="Signature électronique" />
-                <PricingFeature text="Personnalisation avancée" />
-                <PricingFeature text="Support prioritaire" />
-              </ul>
+                <ul className="space-y-6 mb-12 flex-1">
+                  <PricingFeature text="Devis & Factures illimités" />
+                  <PricingFeature text="IA Premium (Gemini 1.5 Pro)" />
+                  <PricingFeature text="Analytics & Pipeline Experts" />
+                  <PricingFeature text="Journal d'Audit & Sécurité" />
+                  <PricingFeature text="Exports Comptables (CSV/Excel)" />
+                  <PricingFeature text="Gestion d'Acomptes Automatisée" />
+                </ul>
+
               <Link 
                 href="/auth/register" 
                 className="w-full py-5 rounded-2xl bg-sky-600 text-slate-950 text-center font-bold text-lg hover:bg-sky-500 transition-all active:scale-95 shadow-xl shadow-sky-600/40"
@@ -382,6 +425,18 @@ export default function Home() {
 
       {/* Footer */}
       <LandingFooter />
+    </div>
+  )
+}
+
+function Step({ number, title, description }: { number: string, title: string, description: string }) {
+  return (
+    <div className="flex flex-col items-center text-center group">
+      <div className="w-20 h-20 rounded-[2rem] bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 flex items-center justify-center text-3xl font-black text-sky-600 mb-10 group-hover:bg-sky-600 group-hover:text-slate-950 group-hover:border-sky-600 transition-all shadow-xl group-hover:shadow-sky-600/20 relative z-10">
+        {number}
+      </div>
+      <h3 className="text-xl font-bold mb-4 tracking-tight">{title}</h3>
+      <p className="text-slate-500 font-medium leading-relaxed">{description}</p>
     </div>
   )
 }

@@ -205,45 +205,46 @@ const styles = StyleSheet.create({
     client?: any;
   }
   
-  export const InvoicePDF = ({ invoice, profile, client }: Props) => {
-    const currencyCode = invoice.currency || 'XOF';
-    const currencySymbol = currencyCode === 'XOF' || currencyCode === 'XAF' ? 'FCFA' : 
-                           currencyCode === 'EUR' ? '€' : 
-                           currencyCode === 'USD' ? '$' : currencyCode;
+    export const InvoicePDF = ({ invoice, profile, client }: Props) => {
+      const isModern = invoice.pdf_theme === 'modern';
+      const currencyCode = invoice.currency || 'XOF';
+      const currencySymbol = currencyCode === 'XOF' || currencyCode === 'XAF' ? 'FCFA' : 
+                             currencyCode === 'EUR' ? '€' : 
+                             currencyCode === 'USD' ? '$' : currencyCode;
+      
+      const formatValue = (val: number) => {
+        return new Intl.NumberFormat('fr-FR', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 1
+        }).format(val).replace(/\u00A0/g, ' ').replace(/\u202F/g, ' ');
+      };
     
-    const formatValue = (val: number) => {
-      return new Intl.NumberFormat('fr-FR', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 1
-      }).format(val).replace(/\u00A0/g, ' ').replace(/\u202F/g, ' ');
-    };
-  
-    return (
-      <Document>
-        <Page size="A4" style={styles.page}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.logoContainer}>
-              {profile?.logo_url ? (
-                <Image src={profile.logo_url} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-              ) : (
-                <Text style={styles.logoText}>{profile?.company_name?.charAt(0) || 'S'}</Text>
-              )}
+      return (
+        <Document>
+          <Page size="A4" style={styles.page}>
+            {/* Header */}
+            <View style={[styles.header, isModern && { borderBottomColor: '#0ea5e9', borderBottomWidth: 3 }]}>
+              <View style={styles.logoContainer}>
+                {profile?.logo_url ? (
+                  <Image src={profile.logo_url} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                ) : (
+                  <Text style={[styles.logoText, isModern && { color: '#0ea5e9' }]}>{profile?.company_name?.charAt(0) || 'S'}</Text>
+                )}
+              </View>
+              <View style={styles.companyInfo}>
+                <Text style={[styles.companyName, isModern && { color: '#0ea5e9' }]}>{profile?.company_name || 'VOTRE ENTREPRISE'}</Text>
+                {profile?.address && <Text style={styles.companySub}>{profile.address}</Text>}
+                {profile?.email && <Text style={styles.companySub}>{profile.email}</Text>}
+                {profile?.phone && <Text style={styles.companySub}>{profile.phone}</Text>}
+                {profile?.tax_id && <Text style={styles.companySub}>IFU / NIF : {profile.tax_id}</Text>}
+              </View>
             </View>
-            <View style={styles.companyInfo}>
-              <Text style={styles.companyName}>{profile?.company_name || 'VOTRE ENTREPRISE'}</Text>
-              {profile?.address && <Text style={styles.companySub}>{profile.address}</Text>}
-              {profile?.email && <Text style={styles.companySub}>{profile.email}</Text>}
-              {profile?.phone && <Text style={styles.companySub}>{profile.phone}</Text>}
-              {profile?.tax_id && <Text style={styles.companySub}>IFU / NIF : {profile.tax_id}</Text>}
+    
+            {/* Title */}
+            <View style={[styles.titleContainer, isModern && { backgroundColor: '#ffffff', color: '#0f172a', borderBottomWidth: 1, borderBottomColor: '#f1f5f9', borderRadius: 0, paddingHorizontal: 0 }]}>
+              <Text style={[styles.title, isModern && { color: '#0f172a', fontSize: 32 }]}>{invoice.type === 'quote' ? 'Devis' : 'Facture'}</Text>
+              <Text style={[styles.number, isModern && { color: '#0ea5e9' }]}># {invoice.number || invoice.invoice_number}</Text>
             </View>
-          </View>
-  
-          {/* Title */}
-          <View style={styles.titleContainer}>
-            <Text style={styles.title}>{invoice.type === 'quote' ? 'Devis' : 'Facture'}</Text>
-            <Text style={styles.number}># {invoice.number || invoice.invoice_number}</Text>
-          </View>
   
           {/* Info Block */}
           <View style={styles.addressBox}>

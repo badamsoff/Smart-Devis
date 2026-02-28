@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'SmartDevis - Générateur de devis intelligent',
     description: 'L\'assistant intelligent qui aide les freelances et PME d\'Afrique à professionnaliser leur gestion commerciale.',
-    url: 'https://smartdevis.app',
+    url: 'https://smartdvis.vercel.app',
     siteName: 'SmartDevis',
     locale: 'fr_FR',
     type: 'website',
@@ -36,6 +36,10 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+    manifest: '/manifest.webmanifest',
+    themeColor: '#99FFCC',
+    viewport: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0',
+
 }
 
 export default function RootLayout({
